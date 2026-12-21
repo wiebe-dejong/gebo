@@ -6,6 +6,7 @@ import { DialogSelect } from "../ui/dialog-select"
 import { DIALOG_LIST_INSET, useDialog } from "../ui/dialog"
 import { DialogIntegration } from "./dialog-integration"
 import { DialogVariant } from "./dialog-variant"
+import { DialogStrength, isStrength } from "./dialog-strength"
 import * as fuzzysort from "fuzzysort"
 import { useConnected } from "./use-connected"
 import { useData } from "../context/data"
@@ -44,6 +45,10 @@ export function DialogModel(props: { integrationID?: string }) {
   function select(providerID: string, modelID: string) {
     local.model.set({ providerID, modelID }, { recent: true })
     const list = local.model.variant.list()
+    if (isStrength(list)) {
+      dialog.replace(() => <DialogStrength />)
+      return
+    }
     const cur = local.model.variant.current()
     if (cur && list.includes(cur)) {
       dialog.clear()

@@ -107,6 +107,7 @@ import { CommandPaletteDialog } from "./component/command-palette"
 import { COMMAND_PALETTE_COMMAND, Keymap, type KeymapCommand } from "./context/keymap"
 
 import { DialogVariant } from "./component/dialog-variant"
+import { DialogStrength, isStrength } from "./component/dialog-strength"
 import { destroyRenderer, setTerminalTitle } from "./util/renderer"
 import { cliErrorMessage, errorFormat } from "./util/error"
 import { AttentionProvider } from "./context/attention"
@@ -1041,6 +1042,7 @@ function App() {
         title: "Variant cycle",
         category: "Agent",
         run: () => {
+          if (isStrength(local.model.variant.list())) return dialog.replace(() => <DialogStrength />)
           local.model.variant.cycle()
         },
       },
@@ -1058,7 +1060,7 @@ function App() {
               variant: "info",
             })
           }
-          dialog.replace(() => <DialogVariant />)
+          dialog.replace(() => (isStrength(local.model.variant.list()) ? <DialogStrength /> : <DialogVariant />))
         },
       },
       {
