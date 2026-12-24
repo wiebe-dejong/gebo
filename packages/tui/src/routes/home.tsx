@@ -85,12 +85,11 @@ export function Home() {
     <>
       <box
         flexGrow={1}
-        alignItems="center"
+        alignItems="flex-start"
+        paddingTop={dimensions().height < 16 ? 0 : 1}
         paddingLeft={dimensions().width < 44 ? 1 : 2}
         paddingRight={dimensions().width < 44 ? 1 : 2}
       >
-        <box flexGrow={1} minHeight={0} />
-        <box height={3} minHeight={0} flexShrink={1} />
         <box
           flexShrink={0}
           onSizeChange={function () {
@@ -101,10 +100,10 @@ export function Home() {
         </box>
         <box height={1} flexShrink={0} />
         <UpdateNotification width={logoWidth()} />
-        <box width="100%" maxWidth={75} zIndex={1000} paddingTop={1} flexShrink={0} position="relative">
+        <box flexGrow={1} minHeight={0} />
+        <box width="100%" zIndex={1000} flexShrink={0} position="relative">
           <Prompt ref={bind} placeholders={placeholder} disabled={forms().length > 0} />
         </box>
-        <box flexGrow={1} minHeight={0} />
       </box>
       <box width="100%" flexShrink={0}>
         <Slot path="home.footer" />
@@ -145,7 +144,6 @@ function UpdateNotification(props: { width: number }) {
             <box
               flexShrink={0}
               flexDirection="row"
-              justifyContent="center"
               width={props.width}
               maxWidth="100%"
               gap={1}

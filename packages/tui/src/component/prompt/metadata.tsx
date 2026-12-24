@@ -5,6 +5,8 @@ import { useTheme } from "../../context/theme"
 import { Locale } from "../../util/locale"
 import { stringWidth } from "../../util/string-width"
 
+const METER = 10
+
 export function PromptMetadataRow(props: {
   mode: "normal" | "shell"
   agent?: string
@@ -12,6 +14,8 @@ export function PromptMetadataRow(props: {
   model: string
   provider: string
   variant?: string
+  /** From 0 to 1, drawn as a meter beside the variant. */
+  strength?: number
   /** What the workspace's limits leave for the model, once it is running low. */
   limit?: { readonly text: string; readonly danger: boolean }
   muted: boolean
@@ -19,11 +23,14 @@ export function PromptMetadataRow(props: {
   agentAlpha: number
   modelAlpha: number
   variantAlpha: number
+  onModel?: () => void
+  onVariant?: () => void
 }) {
   const theme = useTheme()
   const dimensions = useTerminalDimensions()
   // The row's own width once laid out: beside the session tabs the prompt is narrower than the terminal.
   const [measured, setMeasured] = createSignal<number>()
+  const knob = () => Math.round((props.strength ?? 0) * (METER - 1))
   const layout = createMemo(() => {
     if (props.mode === "shell") return { agent: props.agent ?? "Shell", model: "" }
     return promptMetadataLayout({
@@ -34,6 +41,7 @@ export function PromptMetadataRow(props: {
       model: props.model,
       provider: props.provider,
       variant: props.variant,
+      meter: props.strength !== undefined,
       limit: props.limit?.text,
     })
   })
@@ -69,6 +77,8 @@ export function PromptMetadataRow(props: {
               minWidth={0}
               wrapMode="none"
               truncate
+              attributes={TextAttributes.BOLD}
+              onMouseUp={() => props.onModel?.()}
               fg={fade(props.muted ? theme.text.muted : theme.text.base, props.modelAlpha)}
             >
               {layout().model}
@@ -86,8 +96,21 @@ export function PromptMetadataRow(props: {
                   <text flexShrink={0} fg={fade(theme.text.muted, props.variantAlpha)}>
                     ·
                   </text>
+                  <Show when={layout().meter}>
+                    <text
+                      flexShrink={0}
+                      fg={fade(theme.text.muted, props.variantAlpha)}
+                      onMouseUp={() => props.onVariant?.()}
+                    >
+                      <span style={{ fg: fade(theme.text.feedback.warning.base, props.variantAlpha) }}>
+                        {"━".repeat(knob()) + "●"}
+                      </span>
+                      {"─".repeat(METER - 1 - knob())}
+                    </text>
+                  </Show>
                   <text
                     flexShrink={0}
+                    onMouseUp={() => props.onVariant?.()}
                     fg={fade(theme.text.feedback.warning.base, props.variantAlpha)}
                     attributes={TextAttributes.BOLD}
                   >
@@ -125,6 +148,7 @@ type Layout = {
   model: string
   provider?: string
   variant?: string
+  meter?: boolean
   limit?: string
 }
 
@@ -136,6 +160,7 @@ function promptMetadataLayout(input: {
   model: string
   provider: string
   variant?: string
+  meter?: boolean
   limit?: string
 }) {
   const agent = input.terminalWidth < 44 ? undefined : input.agent
@@ -143,8 +168,9 @@ function promptMetadataLayout(input: {
   const limit = input.limit
   const selection = { variant: input.variant, limit }
   const candidates: Layout[] = [
-    { agent, auto: input.auto, model: input.model, provider, ...selection },
-    { agent, model: input.model, provider, ...selection },
+    { agent, auto: input.auto, model: input.model, provider, meter: input.meter, ...selection },
+    { agent, model: input.model, provider, meter: input.meter, ...selection },
+    { agent, model: input.model, meter: input.meter, ...selection },
     { agent, model: input.model, ...selection },
   ]
   const fit = candidates.find((candidate) => stringWidth(text(candidate)) <= input.width)
@@ -168,7 +194,7 @@ function text(input: Layout) {
     ...(input.auto ? ["auto"] : []),
     ...(input.model ? [...(input.agent ? ["·"] : []), input.model] : []),
     ...(input.provider ? [input.provider] : []),
-    ...(input.variant ? ["·", input.variant] : []),
+    ...(input.variant ? ["·", ...(input.meter ? ["─".repeat(METER)] : []), input.variant] : []),
     ...(input.limit ? [` ${input.limit}`] : []),
   ].join(" ")
 }

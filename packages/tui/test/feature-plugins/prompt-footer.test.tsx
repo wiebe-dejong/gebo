@@ -128,15 +128,22 @@ test("prompt footer can hide details", async () => {
     },
   } as unknown as Context
   const [showDetails, setShowDetails] = createSignal(true)
+  const [memory, setMemory] = createSignal<{ used: number; total: number }>()
   const [sessionID, setSessionID] = createSignal<string | undefined>("session")
   const app = await testRender(
     () => (
       <box width="100%" flexDirection="row" justifyContent="space-between" gap={2}>
-        <PromptFooter context={context} sessionID={sessionID()} mode="normal" showDetails={showDetails()} />
+        <PromptFooter
+          context={context}
+          sessionID={sessionID()}
+          mode="normal"
+          showDetails={showDetails()}
+          memory={memory()}
+        />
       </box>
     ),
     {
-      width: 80,
+      width: 100,
       height: 1,
     },
   )
@@ -145,6 +152,18 @@ test("prompt footer can hide details", async () => {
     await app.renderOnce()
     expect(app.captureCharFrame()).toContain("1.0K (10%) · $1.00")
     expect(app.captureCharFrame()).toContain("ctrl+p commands")
+
+    expect(app.captureCharFrame()).toContain("context ━─────── 1.0K (10%)")
+
+    // The shortcut hints make room for the memory meter; without room for the bars the values stay.
+    setMemory({ used: 13 * 1024 ** 3, total: 32 * 1024 ** 3 })
+    await app.renderOnce()
+    expect(app.captureCharFrame()).toContain("context ━─────── 1.0K (10%) · memory ━━━━──── 13/32 GB · $1.00")
+    expect(app.captureCharFrame()).not.toContain("ctrl+p commands")
+    app.resize(80, 1)
+    await app.renderOnce()
+    expect(app.captureCharFrame()).toContain("1.0K (10%) · 13/32 GB · $1.00")
+    expect(app.captureCharFrame()).not.toContain("memory")
 
     setShowDetails(false)
     await app.renderOnce()

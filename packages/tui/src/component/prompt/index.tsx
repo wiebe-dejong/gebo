@@ -15,7 +15,6 @@ import { useLocal } from "../../context/local"
 import { useTheme, useThemes } from "../../context/theme"
 import { tint } from "../../theme/color"
 import { createAnimatable, tween } from "../../ui/animation"
-import { EmptyBorder, SplitBorder } from "../../ui/border"
 import { useTuiPaths, useTuiTerminalEnvironment } from "../../context/runtime"
 import { useClipboard } from "../../context/clipboard"
 import { Spinner } from "../spinner"
@@ -99,6 +98,7 @@ import { directoryRecentValue } from "../../prompt/directory-completion"
 import { useWorkingDirectoryActions } from "../../ui/working-directory-actions"
 import { truncateFilePath } from "../../ui/file-path"
 import { PromptMetadataRow } from "./metadata"
+import { currentStrength, isStrength } from "../dialog-strength"
 import { limitLabel, useUsageLimits } from "../usage"
 
 export type PromptProps = {
@@ -1730,6 +1730,8 @@ export function Prompt(props: PromptProps) {
     modelLabel: string
     providerLabel: string
     variant: string | undefined
+    /** The variant as a share of the strongest one, when the variants are strengths. */
+    strength: number | undefined
   }>(
     (previous) => {
       const location = currentLocation.ref ?? data.location.default()
@@ -1743,12 +1745,15 @@ export function Prompt(props: PromptProps) {
 
       const agent = local.agent.current()
       const model = local.model.parsed()
+      const variants = local.model.variant.list()
+      const strength = isStrength(variants) ? currentStrength(variants, local.model.variant.current()) : undefined
       return {
         agentLabel: agent ? Locale.titlecase(agent.id) : undefined,
         agentColor: agent ? local.agent.color(agent.id) : undefined,
         modelLabel: model.model,
         providerLabel: model.provider,
-        variant: local.model.variant.current(),
+        variant: strength ?? local.model.variant.current(),
+        strength: strength ? parseInt(strength) / Math.max(...variants.map((item) => parseInt(item))) : undefined,
       }
     },
     {
@@ -1757,6 +1762,7 @@ export function Prompt(props: PromptProps) {
       modelLabel: local.model.parsed().model,
       providerLabel: local.model.parsed().provider,
       variant: undefined,
+      strength: undefined,
     },
   )
   // What the workspace's limits leave for the selected model, once it is running low. Only OpenCode Console limits
@@ -1812,7 +1818,7 @@ export function Prompt(props: PromptProps) {
       return `Ask anything… "${list()[store.placeholder % list().length]}"`
     })()
     if (!value) return undefined
-    const width = dimensions().width < 44 ? dimensions().width - 5 : Math.min(75, dimensions().width - 4) - 5
+    const width = dimensions().width - (dimensions().width < 44 ? 8 : 10)
     return Locale.takeWidth(value, Math.max(1, width)).trimEnd()
   })
   const footerLocation = createMemo(() => {
@@ -1863,29 +1869,24 @@ export function Prompt(props: PromptProps) {
   })
   const maxHeight = createMemo(() => Math.max(6, Math.floor(dimensions().height / 3)))
 
-  const promptBg = createMemo(() => theme.decrease(theme.background.raised.base))
-
   return (
     <>
       <box ref={(r: BoxRenderable) => (anchor = r)} visible={props.visible !== false} width="100%">
         <box
           width="100%"
-          border={["left"]}
+          flexShrink={0}
+          border
+          borderStyle="rounded"
           borderColor={borderHighlight()}
-          customBorderChars={{
-            ...SplitBorder.customBorderChars,
-            bottomLeft: "╹",
-          }}
+          flexDirection="row"
+          paddingLeft={1}
+          paddingRight={1}
+          gap={1}
         >
-          <box
-            paddingLeft={dimensions().width < 44 ? 1 : 2}
-            paddingRight={dimensions().width < 44 ? 1 : 2}
-            paddingTop={1}
-            flexShrink={0}
-            backgroundColor={promptBg()}
-            flexGrow={1}
-            width="100%"
-          >
+          <text fg={highlight()} flexShrink={0} selectable={false}>
+            {store.mode === "shell" ? "!" : "❯"}
+          </text>
+          <box flexGrow={1} flexShrink={1} minWidth={0}>
             <Show when={richMedia() && config.prompt?.image_preview !== false && draftMedia().length > 0}>
               <box
                 width="100%"
@@ -2064,51 +2065,28 @@ export function Prompt(props: PromptProps) {
               cursorColor={disabled() ? theme.background.raised.base : theme.text.base}
               syntaxStyle={syntax()}
             />
-            <box flexDirection="row" flexShrink={0} paddingTop={1} gap={1} justifyContent="space-between">
-              <PromptMetadataRow
-                mode={store.mode}
-                agent={agentLabel()}
-                auto={local.permission.mode === "autoaccept"}
-                model={promptDisplay().modelLabel}
-                provider={promptDisplay().providerLabel}
-                variant={promptDisplay().variant}
-                limit={limit()}
-                muted={!!muted()}
-                highlight={highlight()}
-                agentAlpha={agentMetaAlpha()}
-                modelAlpha={modelMetaAlpha()}
-                variantAlpha={variantMetaAlpha()}
-              />
-            </box>
           </box>
         </box>
-        <box
-          height={1}
-          border={["left"]}
-          borderColor={borderHighlight()}
-          customBorderChars={{
-            ...EmptyBorder,
-            vertical: promptBg().a !== 0 ? "╹" : " ",
-          }}
-        >
-          <box
-            height={1}
-            border={["bottom"]}
-            borderColor={promptBg()}
-            customBorderChars={
-              promptBg().a !== 0
-                ? {
-                    ...EmptyBorder,
-                    horizontal: "▀",
-                  }
-                : {
-                    ...EmptyBorder,
-                    horizontal: " ",
-                  }
-            }
+        <box width="100%" flexDirection="row" flexShrink={0} paddingLeft={1} paddingRight={1}>
+          <PromptMetadataRow
+            mode={store.mode}
+            agent={agentLabel()}
+            auto={local.permission.mode === "autoaccept"}
+            model={promptDisplay().modelLabel}
+            provider={promptDisplay().providerLabel}
+            variant={promptDisplay().variant}
+            strength={promptDisplay().strength}
+            limit={limit()}
+            muted={!!muted()}
+            highlight={highlight()}
+            agentAlpha={agentMetaAlpha()}
+            modelAlpha={modelMetaAlpha()}
+            variantAlpha={variantMetaAlpha()}
+            onModel={() => keymap.dispatch("model.list")}
+            onVariant={() => keymap.dispatch("variant.list")}
           />
         </box>
-        <box width="100%" flexDirection="row" justifyContent="space-between" gap={2}>
+        <box width="100%" flexDirection="row" justifyContent="space-between" gap={2} paddingLeft={1} paddingRight={1}>
           <Slot path="prompt.footer" input={footerInput()}>
             <Slot path="prompt.footer.status" input={footerInput()}>
               <box

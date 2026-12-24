@@ -12,15 +12,19 @@ export function isStrength(variants: readonly string[]) {
   return variants.length > 1 && variants.every((variant) => /^\d+%$/.test(variant))
 }
 
+/** The strength in use. Without a choice the server applies the LoRA at full strength. */
+export function currentStrength(variants: readonly string[], current: string | undefined) {
+  if (current && variants.includes(current)) return current
+  return variants.includes("100%") ? "100%" : variants.toSorted((a, b) => parseInt(a) - parseInt(b)).at(-1)!
+}
+
 export function DialogStrength() {
   const local = useLocal()
   const dialog = useDialog()
   const theme = useTheme().surface("dialog")
   const steps = local.model.variant.list().toSorted((a, b) => parseInt(a) - parseInt(b))
   const last = steps.length - 1
-  // Without a choice the server applies the LoRA at full strength.
-  const start = steps.indexOf(local.model.variant.current() ?? "100%")
-  const [index, setIndex] = createSignal(start === -1 ? last : start)
+  const [index, setIndex] = createSignal(steps.indexOf(currentStrength(steps, local.model.variant.current())))
   const knob = () => Math.round((index() / last) * (TRACK - 1))
   const label = () => steps[index()]!
   const move = (to: number) => setIndex(Math.max(0, Math.min(last, to)))
