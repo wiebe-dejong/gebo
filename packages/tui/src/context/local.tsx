@@ -18,7 +18,8 @@ import {
   type ModelPreference,
   type ModelPreferenceModel,
 } from "../model-preference"
-import { useTheme } from "./theme"
+import { useTheme, useThemes } from "./theme"
+import { green } from "../logo"
 import { useConfig, useNewDesigns } from "../config"
 import { useToast } from "../ui/toast"
 import { useRoute } from "./route"
@@ -36,6 +37,7 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     const data = useData()
     const toast = useToast()
     const theme = useTheme()
+    const themes = useThemes()
     const newDesigns = useNewDesigns()
     const route = useRoute()
     const paths = useTuiPaths()
@@ -144,10 +146,11 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
         },
         color(id: string) {
           const index = visibleAgents().findIndex((agent) => agent.id === id)
-          if (index === -1) return colors()[0]
           const agent = visibleAgents()[index]
 
           if (agent?.color) return RGBA.fromHex(agent.color)
+          // The first agent, and so the prompt, wears the green of the logo.
+          if (index <= 0) return RGBA.fromHex(green[themes.mode()])
           return colors()[index % colors().length]
         },
       }

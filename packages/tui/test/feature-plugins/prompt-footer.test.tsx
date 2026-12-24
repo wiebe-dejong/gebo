@@ -158,7 +158,7 @@ test("prompt footer can hide details", async () => {
     // The shortcut hints make room for the memory meter; without room for the bars the values stay.
     setMemory({ used: 13 * 1024 ** 3, total: 32 * 1024 ** 3 })
     await app.renderOnce()
-    expect(app.captureCharFrame()).toContain("context ━─────── 1.0K (10%) · memory ━━━━──── 13/32 GB · $1.00")
+    expect(app.captureCharFrame()).toContain("context ━─────── 1.0K (10%) · memory ━━━───── 13/32 GB · $1.00")
     expect(app.captureCharFrame()).not.toContain("ctrl+p commands")
     app.resize(80, 1)
     await app.renderOnce()

@@ -252,9 +252,9 @@ function memoryItem(memory: MemoryUsage | undefined): Item[] {
   ]
 }
 
-/** Anything above zero shows at least one filled cell. */
+/** Shows at least one filled cell, and all of them only when nearly full. */
 function filled(fraction: number) {
-  return Math.min(METER, Math.ceil(fraction * METER))
+  return Math.min(METER, Math.max(1, Math.round(fraction * METER)))
 }
 
 function meterColor(context: Plugin.Context, fraction: number) {

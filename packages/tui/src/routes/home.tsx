@@ -13,6 +13,7 @@ import { Slot } from "../plugin/render"
 import { useTerminalDimensions } from "../util/terminal-dimensions"
 import { useTheme } from "../context/theme"
 import { useUpdateNotification } from "../context/update-notification"
+import { useTuiApp } from "../context/runtime"
 import { useExit } from "../context/exit"
 import { FadeInText } from "../component/fade-in-text"
 
@@ -31,6 +32,8 @@ export function Home() {
   const editor = useEditorContext()
   const data = useData()
   const location = useLocation()
+  const theme = useTheme()
+  const app = useTuiApp()
   const dimensions = useTerminalDimensions()
   const [logoWidth, setLogoWidth] = createSignal(0)
   // Global MCP elicitations can arrive without a session route, so keep them reachable from Home.
@@ -97,6 +100,17 @@ export function Home() {
           }}
         >
           <Logo />
+          <Show when={dimensions().height >= 12}>
+            {/* Beside the rune, the lines start under the name. */}
+            <box marginLeft={dimensions().width < 46 ? 0 : 11}>
+              <text fg={theme.text.muted} wrapMode="none">
+                A tool for Hidden Harvest
+              </text>
+              <text fg={theme.text.muted} wrapMode="none">
+                Version: {app.version.replace(/-fork\.\d+$/, "")}
+              </text>
+            </box>
+          </Show>
         </box>
         <box height={1} flexShrink={0} />
         <UpdateNotification width={logoWidth()} />
