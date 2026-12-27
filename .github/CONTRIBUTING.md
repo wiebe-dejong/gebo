@@ -37,7 +37,14 @@ git rebase --onto vX <old tag> gebo
 
 Push the new tag as well: `gebo.sh` counts the commits since that tag for the version number.
 
-The texts about Gebo are in `.github/`, where GitHub looks first. The README, contributing guide and security policy in the root are from OpenCode, so they do not conflict here.
+The texts about Gebo are in `.github/`, where GitHub looks first. The README, contributing guide and security policy in the root are from OpenCode, so they rarely conflict here.
+
+The translated READMEs of OpenCode are removed. If the rebase stops because a new version changed them, remove them again:
+
+```sh
+git rm README.*.md
+git rebase --continue
+```
 
 ## Pull requests
 
