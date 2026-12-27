@@ -1,10 +1,10 @@
 # Gebo
 
-A personal fork of [OpenCode](https://github.com/anomalyco/opencode) with its own name, logo and terminal title. Gebo is not built by the OpenCode team and is not affiliated with them.
+A personal fork of [OpenCode](https://github.com/anomalyco/opencode) with its own name, logo and terminal title. Not affiliated with the OpenCode team.
 
-`./gebo.sh` builds it and installs the command `gebo`. It shares its settings with OpenCode (`~/.config/opencode`) and has its own server and database.
+`./gebo.sh` builds and installs `gebo`. It shares its settings with OpenCode (`~/.config/opencode`), but has its own server and database.
 
-[More about Gebo](.github/README.md). The README of OpenCode follows.
+[More about Gebo](.github/README.md). OpenCode's README follows.
 
 ---
 

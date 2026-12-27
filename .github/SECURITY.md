@@ -2,16 +2,19 @@
 
 ## Reporting a vulnerability
 
-Almost all of the code is from OpenCode. If the problem is there too, report it to OpenCode, as described in [its security policy](../SECURITY.md).
+Almost all code is from OpenCode.
 
-Is it in something Gebo changes? Open an [issue](https://github.com/wiebe-dejong/gebo/issues) that only says you found a vulnerability, without details, and we will find a private way to share the rest. Gebo is maintained by one person, so there is no guaranteed response time.
+- **Also in OpenCode:** report it under [OpenCode's security policy](../SECURITY.md).
+- **Only in Gebo:** open an [issue](https://github.com/wiebe-dejong/gebo/issues) saying only that you found a vulnerability, with no details. We will find a private way to share the rest.
+
+One person maintains Gebo, with no guaranteed response time.
 
 ## Supported versions
 
-Only the latest commit on the branch `gebo` gets fixes. Gebo does not update itself: run `git pull --rebase` and `./gebo.sh`.
+Only the latest commit on branch `gebo` gets fixes. Gebo does not update itself: run `git pull --rebase` and `./gebo.sh`.
 
-## Good to know
+## Security model
 
-- Gebo is not a sandbox. The agent runs commands and edits files with your own permissions. For real isolation, run it in a container or a virtual machine.
-- Your logins are in the database of Gebo, in `~/.local/share/opencode`. Other programs that run as you can read it.
-- What you send to a model goes to its provider, under the terms of that provider.
+- **Not a sandbox:** the agent runs commands and edits files with your permissions. For isolation, use a container or virtual machine.
+- **Local logins:** stored in Gebo's database in `~/.local/share/opencode`, readable by other programs running as you.
+- **Model providers:** what you send to a model goes to its provider under its terms.

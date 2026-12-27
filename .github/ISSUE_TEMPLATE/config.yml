@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Something that also goes wrong in OpenCode
+  - name: Also goes wrong in OpenCode
     url: https://github.com/anomalyco/opencode/issues
-    about: Gebo is a fork. Problems that are not in its own changes belong there.
+    about: Report it there. Gebo is a fork.

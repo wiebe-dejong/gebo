@@ -1,32 +1,26 @@
 # Contributing to Gebo
 
-Gebo is [OpenCode](https://github.com/anomalyco/opencode) with a small set of commits on top. The fewer lines differ, the easier it is to follow OpenCode, so a change belongs here only if it is about what Gebo does differently. Everything else belongs in OpenCode, which has [its own rules](../CONTRIBUTING.md).
+Gebo is [OpenCode](https://github.com/anomalyco/opencode) with a small set of commits on top. The smaller the difference, the easier it is to follow OpenCode. So only changes to what Gebo does differently belong here. The rest [belongs in OpenCode](../CONTRIBUTING.md).
 
 ## Build and test
 
 ```sh
-./gebo.sh
+./gebo.sh                  # build and replace ~/.local/bin/gebo
 ```
 
-This builds Gebo and replaces the command `gebo` in `~/.local/bin`. Most changes are in `packages/tui`:
-
 ```sh
-cd packages/tui
+cd packages/tui            # most changes are here
 bun run test
 bun run typecheck
 ```
 
-Use the version of Bun in `package.json`. `gebo.sh` keeps a copy in `.cache/`.
-
-To see everything that Gebo changes, compare it with the OpenCode version in `package.json`:
+Use the Bun version in `package.json` (`gebo.sh` keeps a copy in `.cache/`).
 
 ```sh
-git diff v2.6.6 gebo
+git diff v2.6.6 gebo       # compare with the OpenCode version in package.json
 ```
 
-## Following OpenCode
-
-The commits of Gebo are moved on top of each new version:
+## Rebasing on OpenCode
 
 ```sh
 git remote add upstream https://github.com/anomalyco/opencode.git   # once
@@ -35,11 +29,9 @@ git rebase --onto vX <old tag> gebo
 ./gebo.sh
 ```
 
-Push the new tag as well: `gebo.sh` counts the commits since that tag for the version number.
-
-The texts about Gebo are in `.github/`, where GitHub looks first. The README, contributing guide and security policy in the root are from OpenCode, so they rarely conflict here.
-
-The translated READMEs of OpenCode are removed. If the rebase stops because a new version changed them, remove them again:
+- **Push the new tag too:** the version number counts the commits since that tag.
+- **Docs:** Gebo's texts are in `.github/`, where GitHub looks first, so the root files rarely conflict.
+- **Translated READMEs:** removed in Gebo. If a rebase stops on them:
 
 ```sh
 git rm README.*.md
