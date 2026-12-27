@@ -1,5 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
-  - name: 💬 Discord Community
-    url: https://discord.gg/opencode
-    about: For support, troubleshooting, how-to questions, and real-time discussion.
+  - name: Something that also goes wrong in OpenCode
+    url: https://github.com/anomalyco/opencode/issues
+    about: Gebo is a fork. Problems that are not in its own changes belong there.

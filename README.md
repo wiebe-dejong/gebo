@@ -4,7 +4,7 @@ A personal fork of [OpenCode](https://github.com/anomalyco/opencode) with its ow
 
 `./gebo.sh` builds it and installs the command `gebo`. It shares its settings with OpenCode (`~/.config/opencode`) and has its own server and database.
 
-The README of OpenCode follows.
+[More about Gebo](.github/README.md). The README of OpenCode follows.
 
 ---
 
