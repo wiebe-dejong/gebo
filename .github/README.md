@@ -30,6 +30,8 @@
   <img src="assets/gebo/strength-light.png" alt="Strength slider set to 75%">
 </picture>
 
+**Local with one key.** `ctrl+y` takes a session off the internet: a model on your Mac, no web or MCP tools, and commands that reach only your Mac. Turn it back on when you need it; cloud models stay out of that session.
+
 **Next to OpenCode.** Gebo has its own command, server and database, so you can use both. An OpenCode update never replaces it.
 
 Some texts, such as `gebo --help`, still say OpenCode.
@@ -56,7 +58,7 @@ cd ~/code/my-project
 gebo
 ```
 
-Connect a provider with `gebo auth login`, even if you did so in OpenCode, or set up a [local model](#local-models).
+Choose a [model on your Mac](#local-models), or connect a provider with `gebo auth login`, even if you did so in OpenCode.
 
 The rest works as in the [OpenCode docs](https://opencode.ai/docs): [providers](https://opencode.ai/docs/providers), [models](https://opencode.ai/docs/models), [agents](https://opencode.ai/docs/agents). Read `gebo` where they say `opencode`.
 
@@ -69,6 +71,7 @@ The rest works as in the [OpenCode docs](https://opencode.ai/docs): [providers](
 | `shift+tab` | Next agent |
 | `ctrl+t` | Strength slider, or next model variant |
 | `←`, `→`, `home`, `end` | Move slider |
+| `ctrl+y` | Internet or local |
 | `ctrl+x m` | Choose model |
 | `ctrl+x n`, `ctrl+x l` | New session, all sessions |
 | `shift+↩` | New line |
@@ -81,7 +84,13 @@ For `ctrl+x` keys, press `ctrl+x` then the letter.
 
 ## Local models
 
-Gebo works with any server that speaks the OpenAI API, such as `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp). Add it to `~/.config/opencode/opencode.jsonc`. Variants named as percentages give you the slider.
+```sh
+brew install llama.cpp
+```
+
+Gebo finds the GGUF models on your Mac and lists them under `On this Mac`. It starts `llama-server` with your first question, or uses the one that already runs. A model leaves your memory after ten idle minutes. A LoRA gets the slider if its name starts with the name of its model.
+
+Any other server that speaks the OpenAI API goes in `~/.config/opencode/opencode.jsonc`. Variants named as percentages give you the slider.
 
 <details>
 <summary>Example with a slider</summary>

@@ -93,6 +93,7 @@ export function toSessionError(cause: unknown): SessionError.Error {
   if (
     cause instanceof SessionRunnerModel.ModelNotSelectedError ||
     cause instanceof SessionRunnerModel.ModelUnavailableError ||
+    cause instanceof SessionRunnerModel.ModelNotLocalError ||
     cause instanceof ModelResolver.VariantUnavailableError ||
     cause instanceof ModelResolver.UnsupportedPackageError ||
     cause instanceof ModelResolver.ModelConfigurationError ||

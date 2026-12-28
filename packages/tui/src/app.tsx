@@ -109,7 +109,7 @@ import { COMMAND_PALETTE_COMMAND, Keymap, type KeymapCommand } from "./context/k
 import { DialogVariant } from "./component/dialog-variant"
 import { DialogStrength, isStrength } from "./component/dialog-strength"
 import { destroyRenderer, setTerminalTitle } from "./util/renderer"
-import { cliErrorMessage, errorFormat } from "./util/error"
+import { cliErrorMessage, errorFormat, errorMessage } from "./util/error"
 import { AttentionProvider } from "./context/attention"
 import { StorageProvider, useStorage } from "./context/storage"
 import { SessionTerminalsProvider } from "./context/session-terminals"
@@ -167,6 +167,7 @@ const appBindingCommands = [
   "agent.cycle.reverse",
   "variant.cycle",
   "variant.list",
+  "network.toggle",
   "provider.connect",
   "opencode.settings",
   "opencode.status",
@@ -1061,6 +1062,21 @@ function App() {
             })
           }
           dialog.replace(() => (isStrength(local.model.variant.list()) ? <DialogStrength /> : <DialogVariant />))
+        },
+      },
+      {
+        name: "network.toggle",
+        title: local.network.off() ? "Turn on internet" : "Go local, without internet",
+        category: "Agent",
+        slash: { name: "local", aliases: ["internet"] },
+        run: () => {
+          void local.network
+            .toggle()
+            .then(() => {
+              const model = local.model.current()
+              if (model && !local.network.allows(model)) dialog.replace(() => <DialogModel />)
+            })
+            .catch((error) => toast.show({ message: errorMessage(error), variant: "error" }))
         },
       },
       {

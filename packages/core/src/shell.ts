@@ -20,6 +20,7 @@ import {
 } from "effect"
 import { ChildProcess } from "effect/process"
 import { produce } from "immer"
+import { SessionNetwork } from "@opencode/schema/session-network"
 import { Shell } from "@opencode/schema/shell"
 import { AppProcess } from "@opencode/util/process"
 import { CrossSpawnSpawner } from "@opencode/util/cross-spawn-spawner"
@@ -37,7 +38,9 @@ import { Location } from "./location.js"
 import { PersistentPty } from "./persistent-pty.js"
 import { PluginHooks } from "./plugin/hooks.js"
 import { SessionEnvironment } from "./session/environment.js"
+import { SessionSandbox } from "./session/sandbox.js"
 import { SessionSchema } from "./session/schema.js"
+import { SessionStore } from "./session/store.js"
 import { EnvSecret } from "./env-secret.js"
 import { Flag } from "./flag.js"
 import { ShellCapture } from "./shell/capture.js"
@@ -715,6 +718,7 @@ const layer = () =>
       const currentWorkingDirectory = yield* Environment.workingDirectoryResolver
       const hooks = yield* PluginHooks.Service
       const environments = yield* SessionEnvironment.Service
+      const sessions = yield* SessionStore.Service
       const config = yield* Config.Service
       const envSecrets = yield* EnvSecret.Service
       const flags = yield* Flag.Service
@@ -922,10 +926,7 @@ const layer = () =>
             return outputError ? `\n\n[output file ${info.file} stopped early: ${outputError}]` : ""
           }
           const killed = run.killed ? { killed: run.killed } : {}
-          if (
-            whole &&
-            ToolOutput.newlinesIn(whole) + (whole.at(-1) === 10 || whole.length === 0 ? 0 : 1) <= maxLines
-          ) {
+          if (whole && ToolOutput.newlinesIn(whole) + (whole.at(-1) === 10 || whole.length === 0 ? 0 : 1) <= maxLines) {
             const stoppedEarly = formatStoppedEarly()
             const rawText = whole.toString("utf8")
             const text = redactor?.active ? redactor.text(rawText) : rawText
@@ -933,7 +934,8 @@ const layer = () =>
             const shown = stoppedEarly && text.endsWith("\n") ? text.slice(0, -1) : text
             return { output: shown ? `${shown}${stoppedEarly}` : stoppedEarly.trimStart(), truncated: false, ...killed }
           }
-          const newlines = store.newlines() ?? (whole ? ToolOutput.newlinesIn(whole) : yield* countNewlines(store, size))
+          const newlines =
+            store.newlines() ?? (whole ? ToolOutput.newlinesIn(whole) : yield* countNewlines(store, size))
           // Each end is read with up to 3 bytes more, to cut on whole characters and see the line breaks next to the cut.
           const tailFrom = Math.max(0, size - Math.floor(maxBytes / 2) - 3)
           const endsRead = whole
@@ -1005,7 +1007,17 @@ const layer = () =>
         if (target.local) invocation.cwd = path.resolve(cwdBase, invocation.cwd)
 
         const id = Shell.ID.ascending()
-        const args = ShellSelect.args(invocation.shell, invocation.command)
+        const plainArgs = ShellSelect.args(invocation.shell, invocation.command)
+        const offline =
+          Schema.is(SessionSchema.ID)(sessionID) && SessionNetwork.isOff((yield* sessions.get(sessionID))?.metadata)
+        if (offline && (!target.local || process.platform !== "darwin"))
+          return yield* new AppProcess.AppProcessError({
+            command: invocation.command,
+            cause: new Error("This session is local, and this command would not run on this Mac."),
+          })
+        const { shell: program, args } = offline
+          ? SessionSandbox.wrap(invocation.shell, plainArgs)
+          : { shell: invocation.shell, args: plainArgs }
         const storagePath = target.local
           ? path.join(outputDir, `${id}.out`)
           : yield* ShellCapture.remoteStoragePath(target, invocation.cwd, location.project.id, id)
@@ -1029,7 +1041,7 @@ const layer = () =>
           status: "running",
           command: invocation.command,
           cwd: invocation.cwd,
-          shell: invocation.shell,
+          shell: program,
           file,
           metadata: input.metadata ?? {},
           time: { started: Date.now() },
@@ -1301,6 +1313,7 @@ export const node = makeLocationNode({
     Environment.node,
     PluginHooks.node,
     SessionEnvironment.node,
+    SessionStore.node,
     Config.node,
     EnvSecret.node,
     Flag.node,

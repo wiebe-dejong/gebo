@@ -134,6 +134,7 @@ function DialogConnectedModels(props: {
     sortModelOptions(
       models()
         .filter((model) => model.status !== "deprecated")
+        .filter((model) => local.network.allows({ providerID: model.providerID, modelID: model.id }))
         .filter(
           (model) =>
             !integrationID() ||

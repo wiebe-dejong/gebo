@@ -98,6 +98,7 @@ import { directoryRecentValue } from "../../prompt/directory-completion"
 import { useWorkingDirectoryActions } from "../../ui/working-directory-actions"
 import { truncateFilePath } from "../../ui/file-path"
 import { PromptMetadataRow } from "./metadata"
+import { createModelLoading } from "../../util/network"
 import { currentStrength, isStrength } from "../dialog-strength"
 import { limitLabel, useUsageLimits } from "../usage"
 
@@ -1418,6 +1419,7 @@ export function Prompt(props: PromptProps) {
           id: selection.modelID,
           variant,
         },
+        metadata: local.network.metadata(),
       })
       if (newSessionID !== undefined) created.request.catch(() => args.restoreNewSessionID(newSessionID))
       sessionID = created.id
@@ -1779,6 +1781,10 @@ export function Prompt(props: PromptProps) {
       .find((item) => item.providerID === selected?.providerID && item.id === selected?.modelID)
     return model ? limitLabel(limits.usage(model), model) : undefined
   })
+  const modelLoading = createModelLoading(() => {
+    if (status() !== "running") return
+    return local.model.info()
+  })
   const highlight = createMemo(() => {
     if (muted()) return theme.border.base
     if (store.mode === "shell")
@@ -2076,7 +2082,8 @@ export function Prompt(props: PromptProps) {
             provider={promptDisplay().providerLabel}
             variant={promptDisplay().variant}
             strength={promptDisplay().strength}
-            limit={limit()}
+            limit={modelLoading() ? { text: "loading", danger: false } : limit()}
+            network={local.network.off() ? "local" : "internet"}
             muted={!!muted()}
             highlight={highlight()}
             agentAlpha={agentMetaAlpha()}
@@ -2084,6 +2091,7 @@ export function Prompt(props: PromptProps) {
             variantAlpha={variantMetaAlpha()}
             onModel={() => keymap.dispatch("model.list")}
             onVariant={() => keymap.dispatch("variant.list")}
+            onNetwork={() => keymap.dispatch("network.toggle")}
           />
         </box>
         <box width="100%" flexDirection="row" justifyContent="space-between" gap={2} paddingLeft={1} paddingRight={1}>

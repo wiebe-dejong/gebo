@@ -18,6 +18,7 @@ export function PromptMetadataRow(props: {
   strength?: number
   /** What the workspace's limits leave for the model, once it is running low. */
   limit?: { readonly text: string; readonly danger: boolean }
+  network?: "internet" | "local"
   muted: boolean
   highlight: RGBA
   agentAlpha: number
@@ -25,6 +26,7 @@ export function PromptMetadataRow(props: {
   variantAlpha: number
   onModel?: () => void
   onVariant?: () => void
+  onNetwork?: () => void
 }) {
   const theme = useTheme()
   const dimensions = useTerminalDimensions()
@@ -43,6 +45,7 @@ export function PromptMetadataRow(props: {
       variant: props.variant,
       meter: props.strength !== undefined,
       limit: props.limit?.text,
+      network: props.network,
     })
   })
 
@@ -131,6 +134,21 @@ export function PromptMetadataRow(props: {
                 </text>
               )}
             </Show>
+            <Show when={props.network}>
+              {(network) => (
+                <text flexShrink={0} wrapMode="none" onMouseUp={() => props.onNetwork?.()}>
+                  <span style={{ fg: fade(theme.text.muted, props.modelAlpha) }}>· </span>
+                  <span
+                    style={{
+                      fg: fade(network() === "local" ? theme.text.base : theme.text.muted, props.modelAlpha),
+                      bold: network() === "local",
+                    }}
+                  >
+                    {network()}
+                  </span>
+                </text>
+              )}
+            </Show>
           </box>
         </Show>
       </Show>
@@ -150,6 +168,7 @@ type Layout = {
   variant?: string
   meter?: boolean
   limit?: string
+  network?: string
 }
 
 function promptMetadataLayout(input: {
@@ -162,11 +181,12 @@ function promptMetadataLayout(input: {
   variant?: string
   meter?: boolean
   limit?: string
+  network?: string
 }) {
   const agent = input.terminalWidth < 44 ? undefined : input.agent
   const provider = input.terminalWidth < 44 ? "" : input.provider
   const limit = input.limit
-  const selection = { variant: input.variant, limit }
+  const selection = { variant: input.variant, limit, network: input.network }
   const candidates: Layout[] = [
     { agent, auto: input.auto, model: input.model, provider, meter: input.meter, ...selection },
     { agent, model: input.model, provider, meter: input.meter, ...selection },
@@ -177,7 +197,7 @@ function promptMetadataLayout(input: {
   if (fit) return fit
 
   const prefix = agent ? `${agent} · ` : ""
-  const suffix = `${input.variant ? ` · ${input.variant}` : ""}${limit ? `  ${limit}` : ""}`
+  const suffix = `${input.variant ? ` · ${input.variant}` : ""}${limit ? `  ${limit}` : ""}${input.network ? ` · ${input.network}` : ""}`
   return {
     agent,
     model: Locale.truncateWidth(
@@ -196,5 +216,6 @@ function text(input: Layout) {
     ...(input.provider ? [input.provider] : []),
     ...(input.variant ? ["·", ...(input.meter ? ["─".repeat(METER)] : []), input.variant] : []),
     ...(input.limit ? [` ${input.limit}`] : []),
+    ...(input.network ? ["·", input.network] : []),
   ].join(" ")
 }

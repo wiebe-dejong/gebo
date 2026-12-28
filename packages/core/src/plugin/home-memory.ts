@@ -4,6 +4,7 @@ import { define, type Context } from "@opencode/plugin/effect/plugin"
 import { AbsolutePath } from "@opencode/schema/schema"
 import { SessionID } from "@opencode/schema/session-id"
 import type { SessionMessage } from "@opencode/schema/session-message"
+import { SessionNetwork } from "@opencode/schema/session-network"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
 import { Cause, Clock, DateTime, Effect, Option, Schema, Semaphore } from "effect"
@@ -171,6 +172,7 @@ export function runMaintenance(deps: {
       (session) =>
         session.id !== exclude &&
         !isMaintenanceSession(session.metadata) &&
+        !SessionNetwork.isPrivate(session.metadata) &&
         DateTime.toEpochMillis(session.time.updated) > since,
     )
     const sections = yield* Effect.forEach(recent, (session) =>

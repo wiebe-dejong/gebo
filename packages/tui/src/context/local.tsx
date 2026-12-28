@@ -1,7 +1,8 @@
 import { createStore } from "solid-js/store"
 import { dedupeWith } from "effect/Array"
 import { createSimpleContext } from "./helper"
-import { batch, createEffect, createMemo, onCleanup } from "solid-js"
+import { SessionNetwork } from "@opencode/schema/session-network"
+import { batch, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
 import { useEvent } from "./event"
 import path from "path"
 import { useTuiPaths } from "./runtime"
@@ -28,6 +29,7 @@ import { useData } from "./data"
 import { usePermission } from "./permission"
 import { useLocation } from "./location"
 import { parse } from "../util/model"
+import { runsLocally } from "../util/network"
 
 export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
   name: "Local",
@@ -69,6 +71,45 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
       for (const modelFn of modelFns) {
         const model = modelFn()
         if (model && isModelValid(model)) return model
+      }
+    }
+
+    function createNetwork() {
+      // The choice for new sessions. It stays, so a session that failed to start is not retried with internet.
+      const [next, setNext] = createSignal<"off">()
+      const metadata = () => {
+        if (route.data.type === "session") return data.session.get(route.data.sessionID)?.metadata
+        const value = next()
+        return value && { [SessionNetwork.KEY]: value }
+      }
+      return {
+        off: () => SessionNetwork.isOff(metadata()),
+        /** Whether the session may use a model: once it has been local, only models on this Mac. */
+        allows(model: ModelPreferenceModel) {
+          if (!SessionNetwork.isPrivate(metadata())) return true
+          const info = findModel(model)
+          return (
+            !!info &&
+            runsLocally(
+              info,
+              providers()?.find((item) => item.id === info.providerID),
+            )
+          )
+        },
+        async toggle() {
+          const off = SessionNetwork.isOff(metadata())
+          if (route.data.type !== "session") {
+            setNext(off ? undefined : "off")
+            return
+          }
+          await client.api.session.update({
+            sessionID: route.data.sessionID,
+            metadata: { ...metadata(), [SessionNetwork.KEY]: off ? "on" : "off" },
+          })
+          data.session.invalidate(route.data.sessionID)
+          await data.session.sync(route.data.sessionID)
+        },
+        metadata,
       }
     }
 
@@ -374,6 +415,11 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
       return {
         current: currentModel,
         selection: currentSelection,
+        info() {
+          const model = currentModel()
+          const info = model && findModel(model)
+          return info && { model: info, provider: providers()?.find((item) => item.id === info.providerID) }
+        },
         remember() {
           const current = agent.current()
           const selection = currentSelection()
@@ -523,6 +569,7 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     }
 
     const model = createModel()
+    const network = createNetwork()
 
     function createSession() {
       const [sessionStore, setSessionStore] = createStore<{
@@ -633,6 +680,7 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     const result = {
       model,
       agent,
+      network,
       session,
       permission,
     }

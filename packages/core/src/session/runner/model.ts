@@ -3,6 +3,7 @@ export * as SessionRunnerModel from "./model.js"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import type { LanguageModel } from "@opencode/ai/effect"
 import { Model } from "@opencode/schema/model"
+import { SessionNetwork } from "@opencode/schema/session-network"
 import { Context, Effect, Layer, Schema } from "effect"
 import type { SessionRequestKind } from "@opencode/plugin/effect/session"
 import { Agent } from "../../agent.js"
@@ -35,7 +36,15 @@ export class ModelUnavailableError extends Schema.TaggedError<ModelUnavailableEr
     return `Model unavailable: ${this.providerID}/${this.modelID}`
   }
 }
-export type Error = ModelNotSelectedError | ModelUnavailableError | ModelResolver.Error
+export class ModelNotLocalError extends Schema.TaggedError<ModelNotLocalError>()(
+  "SessionRunnerModel.ModelNotLocalError",
+  { modelID: Model.ID },
+) {
+  override get message() {
+    return `${this.modelID} does not run on this Mac, and this session is local. Choose a local model.`
+  }
+}
+export type Error = ModelNotSelectedError | ModelUnavailableError | ModelNotLocalError | ModelResolver.Error
 export type Resolved = ModelResolver.Resolved
 
 export interface Interface {
@@ -122,6 +131,13 @@ const layer = Layer.effect(
       if (info) return { info, variant: undefined }
       return yield* new ModelNotSelectedError({ sessionID: session.id })
     })
+    const requireLocal = Effect.fnUntraced(function* (session: SessionSchema.Info, resolved: Resolved) {
+      // Read again: the switch may have moved since the caller loaded the session.
+      const metadata = (yield* store.get(session.id))?.metadata ?? session.metadata
+      if (!SessionNetwork.isPrivate(metadata)) return resolved
+      if (SessionNetwork.isLocalModel({ id: resolved.model.id, baseURL: resolved.model.api.baseURL })) return resolved
+      return yield* new ModelNotLocalError({ modelID: resolved.ref.id })
+    })
     return Service.of({
       select,
       resolve: Effect.fn("SessionRunnerModel.resolve")(function* (session, available, request) {
@@ -138,10 +154,10 @@ const layer = Layer.effect(
           model: ref,
         })).model
         if (model.providerID === ref.providerID && model.id === ref.id && model.variant === ref.variant)
-          return yield* resolver.resolveModel(selected.info, selected.variant)
+          return yield* requireLocal(session, yield* resolver.resolveModel(selected.info, selected.variant))
         // Same provider only: the model may be hidden from the picker, and its credentials and hooks stay the selection's.
         const resolved = model.providerID === ref.providerID ? yield* resolver.resolve(model) : undefined
-        if (resolved) return resolved
+        if (resolved) return yield* requireLocal(session, resolved)
         return yield* new ModelUnavailableError({ providerID: model.providerID, modelID: model.id })
       }),
     })
